@@ -2,7 +2,7 @@
 
 Aplikasi Android multi-screen berbasis **Jetpack Compose** yang dikembangkan bertahap pada praktikum mata kuliah **Pemrograman Aplikasi Perangkat Bergerak (CIF62041)**, S1 Teknik Informatika, Fakultas Ilmu Komputer, Universitas Brawijaya.
 
-Repository ini memuat hasil tiga modul pada project yang sama:
+Repository ini memuat hasil lima modul pada project yang sama:
 
 | Modul | Topik | Inti perubahan |
 |---|---|---|
@@ -10,6 +10,7 @@ Repository ini memuat hasil tiga modul pada project yang sama:
 | **07** | REST API dan Retrofit | Mengganti data in-memory dengan data dari REST API memakai Retrofit callback |
 | **08** | Kotlin Coroutines dan Flow | Mengganti callback dengan `suspend`, `StateFlow`, dan pencarian reaktif berbasis Flow |
 | **09** | Persistensi Data Lokal | Mengimplementasikan Room Database untuk fitur Favorites dan DataStore Preferences untuk menyimpan preferensi pengguna |
+| **10** | Location Services | Integrasi Fused Location Provider, runtime permission, serta precise dan approximate location |
 
 ---
 
@@ -21,7 +22,7 @@ Repository ini memuat hasil tiga modul pada project yang sama:
 | NIM | *245150201111043*                                  |
 | Kelas | *D*                                                |
 | Mata kuliah | Pemrograman Aplikasi Perangkat Bergerak (CIF62041) |
-| Modul | 06, 07, dan 08                                     |
+| Modul | 06–10                                               |
 | Repository | https://github.com/AnizaHelwa/NavigationLab        |
 
 ---
@@ -61,6 +62,12 @@ Repository ini memuat hasil tiga modul pada project yang sama:
 - **Sinkronisasi data favorit**: daftar favorit diperbarui secara otomatis melalui Flow ketika data ditambahkan atau dihapus, tanpa refresh manual.
 - **Preferensi pengurutan**: pengguna dapat mengatur urutan nama mahasiswa secara ascending (A–Z) atau descending (Z–A).
 - **Persistensi preferensi**: riwayat pencarian terakhir dan preferensi pengurutan disimpan menggunakan DataStore sehingga tetap tersedia setelah aplikasi dimulai ulang.
+- **Location Services**: mengambil dan menampilkan lokasi perangkat melalui Fused Location Provider.
+- **Jenis akses lokasi**: menampilkan label Precise atau Approximate berdasarkan permission fine location.
+- **Informasi lokasi**: menampilkan latitude, longitude, akurasi dalam meter, dan waktu pembaruan.
+- **Refresh lokasi**: memperbarui lokasi secara manual melalui tombol Perbarui Lokasi.
+- **Permission recovery**: pesan dan tombol Minta Izin Lagi ketika izin belum tersedia.
+- **Error handling lokasi**: menangani lokasi tidak tersedia dan approximate location agar aplikasi tetap stabil.
 
 ---
 
@@ -82,6 +89,9 @@ Repository ini memuat hasil tiga modul pada project yang sama:
 | Database lokal | Room Persistence Library |
 | Penyimpanan preferensi | DataStore Preferences |
 | Pemrosesan kode database | Kotlin Symbol Processing (KSP) |
+| Location provider | Google Play services Fused Location Provider |
+| Permission lokasi | `ACCESS_FINE_LOCATION` dan `ACCESS_COARSE_LOCATION` |
+| Pemrosesan asynchronous lokasi | Kotlin Coroutines dan `Task.await()` |
 
 ---
 
@@ -140,9 +150,10 @@ com.example.navigationlab/
 │   │   ├── StudentApiService.kt        # endpoint Retrofit (suspend)
 │   │   ├── RetrofitClient.kt           # singleton Retrofit + Gson
 │   │   └── StudentRemoteDataSource.kt  # suspend fun getStudents/getStudent/searchStudents
-│   └── repository/
-│       ├── StudentRepository.kt        # interface (suspend)
-│       └── DefaultStudentRepository.kt # implementasi, memetakan DTO ke Student
+│   ├── repository/
+│   │   ├── StudentRepository.kt        # interface (suspend)
+│   │   └── DefaultStudentRepository.kt # implementasi, memetakan DTO ke Student
+│   └── location/                       # DeviceLocation, LocationRepository, DefaultLocationRepository
 ├── ui/
 │   ├── home/
 │   │   ├── HomeUiState.kt
@@ -150,11 +161,12 @@ com.example.navigationlab/
 │   ├── detail/
 │   │   ├── DetailUiState.kt
 │   │   └── DetailViewModel.kt
-│   └── screen/
-│       ├── HomeScreen.kt
-│       ├── DetailScreen.kt
-│       ├── ProfileScreen.kt
-│       └── AboutScreen.kt
+│   ├── screen/
+│   │   ├── HomeScreen.kt
+│   │   ├── DetailScreen.kt
+│   │   ├── ProfileScreen.kt
+│   │   └── AboutScreen.kt
+│   └── location/                       # LocationScreen, LocationUiState, LocationViewModel
 ├── navigation/                         # NavigationLabApp dan Routes
 └── MainActivity.kt
 ```
@@ -323,6 +335,22 @@ Tujuan: mengimplementasikan penyimpanan data lokal secara persisten menggunakan 
 - **Sinkronisasi otomatis**: perubahan data favorit pada DetailScreen langsung tercermin di FavoritesScreen melalui Flow dari Room.
 - **DataStore Preferences**: menambahkan preferensi `sortAscending` untuk mengatur urutan nama mahasiswa secara A–Z atau Z–A.
 - **Persistensi preferensi**: menyimpan pilihan pengurutan dan riwayat pencarian agar tetap tersedia setelah aplikasi ditutup dan dibuka kembali.
+### Modul 10: Location Services
+
+Tujuan: mengintegrasikan layanan lokasi Android untuk memperoleh dan menampilkan posisi perangkat serta menangani izin dan kondisi lokasi secara tepat.
+
+- **Fused Location Provider**: menggunakan `FusedLocationProviderClient` untuk meminta lokasi perangkat.
+- **Runtime permission**: memeriksa izin `ACCESS_FINE_LOCATION` dan `ACCESS_COARSE_LOCATION` sebelum mengambil lokasi.
+- **Repository**: memisahkan logika akses lokasi melalui `LocationRepository` dan `DefaultLocationRepository`.
+- **Model lokasi**: `DeviceLocation` menyimpan latitude, longitude, accuracy, timestamp, dan indikator jenis akses.
+- **Precise / Approximate**: UI menampilkan label jenis akses berdasarkan tersedianya permission fine location.
+- **Accuracy dan timestamp**: menampilkan akurasi lokasi dalam meter serta waktu lokasi berhasil diperbarui.
+- **Refresh lokasi**: tombol Perbarui Lokasi memanggil `refreshLocation()` untuk memperoleh lokasi terbaru tanpa meminta permission ulang apabila izin masih tersedia.
+- **Permission recovery**: menampilkan pesan ketika izin ditolak atau belum tersedia dan menyediakan tombol Minta Izin Lagi.
+- **Error handling**: menangani lokasi tidak tersedia dan exception melalui UI state, termasuk saat pengguna hanya memberikan approximate location.
+- **State management**: mengelola loading, success, dan error menggunakan `LocationViewModel` dan `LocationUiState`.
+
+
 ---
 
 ## Tugas Praktikum Modul 08: Refresh
@@ -372,6 +400,13 @@ Pengujian dilakukan manual pada emulator.
 | 20 | Mengubah urutan menjadi A–Z atau Z–A | Daftar mahasiswa diurutkan sesuai preferensi |
 | 21 | Menutup dan membuka kembali aplikasi | Preferensi pengurutan tetap tersimpan |
 | 22 | Menguji riwayat pencarian setelah restart | Query pencarian terakhir berhasil dipulihkan |
+| 23 | Membuka fitur Lokasi Saya | Halaman lokasi menampilkan informasi atau state yang sesuai |
+| 24 | Memberikan precise location | Label Precise Location dan koordinat ditampilkan |
+| 25 | Memberikan approximate location saja | Aplikasi tetap memperoleh lokasi dengan balanced accuracy dan label Approximate Location |
+| 26 | Memeriksa accuracy dan waktu pembaruan | Akurasi ditampilkan dalam meter dan timestamp tersedia |
+| 27 | Menekan Perbarui Lokasi saat permission tersedia | Lokasi diminta ulang tanpa dialog permission yang tidak diperlukan |
+| 28 | Permission lokasi belum diberikan atau ditolak | Pesan penjelasan dan tombol Minta Izin Lagi tampil |
+| 29 | Lokasi perangkat tidak tersedia atau hasil null | Pesan/state error tampil dan aplikasi tidak crash |
 
 ---
 
@@ -417,6 +452,31 @@ Pengujian dilakukan manual pada emulator.
 | Sesudah Refresh | ![Sesudah Refresh](docs/screenshots/m08_09_sesudah_refresh.png) |
 | Loading saat Refresh (opsional) | ![Loading](docs/screenshots/m08_10_loading_saat_refresh.png) |
 
+
+### Modul 09
+
+| Keterangan | Gambar |
+|---|---|
+| Entity dan DAO Room untuk mahasiswa favorit | ![Room Entity dan DAO](docs/screenshots/m09_01_room_entity_dao.png) |
+| FavoritesScreen menampilkan data dari Room | ![FavoritesScreen](docs/screenshots/m09_02_favorites_screen.png) |
+| Perubahan favorit tersinkron melalui Flow | ![Sinkronisasi favorit](docs/screenshots/m09_03_favorite_flow.png) |
+| Preferensi pengurutan A–Z atau Z–A | ![Pengurutan](docs/screenshots/m09_04_sort_preferences.png) |
+| DataStore menyimpan preferensi setelah aplikasi dibuka ulang | ![Persistensi DataStore](docs/screenshots/m09_05_datastore_persistence.png) |
+
+### Modul 10
+
+| Keterangan | Gambar |
+|---|---|
+| Pemeriksaan permission fine dan coarse pada repository | ![Permission lokasi](docs/screenshots/m10_01_permission_repository.png) |
+| Model DeviceLocation dengan accuracy dan timestamp | ![Model lokasi](docs/screenshots/m10_02_device_location.png) |
+| Label Precise atau Approximate pada UI | ![Jenis akses](docs/screenshots/m10_03_access_type.png) |
+| Informasi accuracy dan waktu pembaruan | ![Accuracy dan timestamp](docs/screenshots/m10_04_accuracy_timestamp.png) |
+| Tombol Perbarui Lokasi dan pemanggilan refreshLocation | ![Refresh lokasi](docs/screenshots/m10_05_refresh_location.png) |
+| Pesan permission dan tombol Minta Izin Lagi | ![Permission recovery](docs/screenshots/m10_06_permission_recovery.png) |
+| Penanganan lokasi null dan error state | ![Error handling lokasi](docs/screenshots/m10_07_location_error_handling.png) |
+
+> Tambahkan screenshot aktual ke folder `docs/screenshots/` dengan nama di atas, atau sesuaikan path dengan nama file yang digunakan.
+
 ---
 
 ## Troubleshooting
@@ -438,8 +498,13 @@ Pengujian dilakukan manual pada emulator.
 | `No value passed for parameter 'onRefresh'` | Tambahkan `onRefresh = homeViewModel::refresh` pada pemanggilan `HomeScreen`. |
 | UI tidak berubah | Pastikan ViewModel mengubah `_uiState.value` dan UI mengoleksi dengan `collectAsStateWithLifecycle`. |
 | `git push` ditolak (`fetch first`) | Remote punya commit yang belum ada lokal. Jalankan `git pull --rebase origin main`, lalu `git push`. |
+| Permission lokasi tidak diberikan | Pastikan permission lokasi dideklarasikan dan runtime permission diminta sebelum mengambil lokasi. |
+| Lokasi mengembalikan null | Periksa Location Services, permission, dan provider; tampilkan error state serta opsi mencoba kembali. |
+| Pengguna hanya memberikan approximate | Gunakan prioritas balanced accuracy dan jangan mengklaim lokasi sebagai precise. |
 
 ---
+
+
 
 ## Riwayat Commit
 
@@ -450,6 +515,7 @@ Pengujian dilakukan manual pada emulator.
 | `Tugas Modul 07: fitur pencarian` | Pencarian profil dengan tombol Cari |
 | `Modul 08: coroutines, flow, dan fitur refresh` | Suspend function, StateFlow, pencarian reaktif, dan fitur Refresh |
 | `Modul 09: Room Database dan DataStore` | Implementasi FavoritesScreen, penyimpanan mahasiswa favorit menggunakan Room, serta preferensi pengurutan dan riwayat pencarian menggunakan DataStore |
+| `bd5180a` — `feat: implement location services` | Implementasi Location Services, permission, informasi lokasi, refresh, dan error handling |
 
 Untuk melihat kode modul sebelumnya, buka commit terkait di tab **Commits** lalu pilih **Browse files**.
 
@@ -465,6 +531,9 @@ Untuk melihat kode modul sebelumnya, buka commit terkait di tab **Commits** lalu
 6. Android Developers. *StateFlow and SharedFlow*. https://developer.android.com/kotlin/flow/stateflow-and-sharedflow
 7. Square. *Retrofit, a type-safe HTTP client for Android and Java*. https://square.github.io/retrofit/
 8. DummyJSON. *Users REST API documentation*. https://dummyjson.com/docs/users
-9. Modul Praktikum 06, 07, dan 08, Pemrograman Aplikasi Perangkat Bergerak (CIF62041), FILKOM Universitas Brawijaya, 2026.
+9. Modul Praktikum 06–10, Pemrograman Aplikasi Perangkat Bergerak (CIF62041), FILKOM Universitas Brawijaya, 2026.
 10. Android Developers. *Save data in a local database using Room*. https://developer.android.com/training/data-storage/room
 11. Android Developers. *DataStore*. https://developer.android.com/topic/libraries/architecture/datastore
+12. Android Developers. *Location*. https://developer.android.com/develop/sensors-and-location/location
+13. Android Developers. *Request location permissions*. https://developer.android.com/develop/sensors-and-location/location/permissions
+14. Google. *Fused Location Provider*. https://developers.google.com/location-context/fused-location-provider
