@@ -30,6 +30,10 @@ import com.example.navigationlab.ui.screen.ProfileScreen
 import com.example.navigationlab.ui.favorites.FavoritesViewModel
 import androidx.compose.runtime.collectAsState
 import com.example.navigationlab.ui.screen.FavoritesScreen
+import com.google.android.gms.location.LocationServices
+import com.example.navigationlab.data.location.DefaultLocationRepository
+import com.example.navigationlab.ui.location.LocationViewModel
+import com.example.navigationlab.ui.location.LocationScreen
 
 @Composable
 fun NavigationLabApp() {
@@ -93,7 +97,10 @@ fun NavigationLabApp() {
                 onOpenFavorites = {
                     navController.navigate(Routes.FAVORITES)
                 },
-                onRetry = homeViewModel::retry
+                onRetry = homeViewModel::retry,
+                onOpenLocation = {
+                    navController.navigate(Routes.LOCATION)
+                },
             )
         }
 
@@ -164,6 +171,27 @@ fun NavigationLabApp() {
                 onStudentClick = { studentId ->
                     navController.navigate(Routes.detail(studentId))
                 },
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Routes.LOCATION) {
+            val fusedLocationClient = remember {
+                LocationServices.getFusedLocationProviderClient(context)
+            }
+
+            val locationRepository = remember {
+                DefaultLocationRepository(context, fusedLocationClient)
+            }
+
+            val locationViewModel: LocationViewModel = viewModel(
+                factory = LocationViewModel.factory(locationRepository)
+            )
+
+            LocationScreen(
+                viewModel = locationViewModel,
                 onBack = {
                     navController.popBackStack()
                 }

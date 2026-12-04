@@ -36,7 +36,8 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenFavorites: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onOpenLocation: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -169,6 +170,15 @@ fun HomeScreen(
                 .padding(top = 16.dp)
         ) {
             Text("Mahasiswa Favorit")
+        }
+
+        OutlinedButton(
+            onClick = onOpenLocation,
+            modifier = Modifier
+                .fillMaxWidth(0.8f)
+                .padding(top = 8.dp)
+        ) {
+            Text("Lokasi Saya")
         }
     }
 }
